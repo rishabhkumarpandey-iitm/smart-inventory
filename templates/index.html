@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Weekly Restock Plan</h2>
+
+<form class="inline" method="get">
+  <div><label>Budget (₹)</label><input type="number" name="budget" value="{{ budget|int }}" min="0" step="100"></div>
+  <div><label>Minimum return (%)</label><input type="number" name="min_roi" value="{{ min_roi|int }}" min="0"></div>
+  <div><label>Safety buffer (%)</label><input type="number" name="buffer" value="{{ buffer|int }}" min="0"></div>
+  <button type="submit">Recalculate</button>
+</form>
+
+{% set s = plan.summary %}
+<div class="cards">
+  <div class="card"><h3>Recommended spend</h3><p>₹{{ '{:,.0f}'.format(s.spent) }}</p></div>
+  <div class="card"><h3>Budget left</h3><p>₹{{ '{:,.0f}'.format(s.left) }}</p></div>
+  <div class="card"><h3>Expected extra profit</h3><p>₹{{ '{:,.0f}'.format(s.profit) }}</p></div>
+  <div class="card"><h3>Return on spend</h3><p>{{ '{:.0f}'.format(s.roi) }}%</p></div>
+  <div class="card"><h3>Full need (no limit)</h3><p>₹{{ '{:,.0f}'.format(s.full_need) }}</p></div>
+  <div class="card"><h3>Cash blocked in slow stock</h3><p>₹{{ '{:,.0f}'.format(s.blocked) }}</p></div>
+</div>
+
+{% if s.risk %}
+<div class="warn"><b>Stock-out risk:</b> {{ s.risk|join(', ') }} may run out because the budget is not enough.</div>
+{% endif %}
+
+{% if s.lowmargin %}
+<div class="warn"><b>Low-margin items running low:</b> {{ s.lowmargin|join(', ') }} are below your minimum return, so they were skipped. Lower the minimum return if you still want to stock them.</div>
+{% endif %}
+
+<div style="display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap;">
+  <a href="/export.csv?budget={{ budget|int }}&min_roi={{ min_roi|int }}&buffer={{ buffer|int }}"><button type="button">Download shopping list (CSV)</button></a>
+  <form method="post" action="/apply" style="margin:0">
+    <input type="hidden" name="budget" value="{{ budget|int }}">
+    <input type="hidden" name="min_roi" value="{{ min_roi|int }}">
+    <input type="hidden" name="buffer" value="{{ buffer|int }}">
+    <button type="submit">Apply this plan (add to stock)</button>
+  </form>
+  <form method="post" action="/reset" style="margin:0"><button type="submit" style="background:#777">Reset demo data</button></form>
+</div>
+
+<div class="card" style="margin-bottom:24px">
+  <h3>How much should you invest?</h3>
+  <div style="margin:8px 0 12px; font-size:15px;">
+    Recommended investment: <b>₹{{ '{:,.0f}'.format(best[0]) }}</b>. It earns about
+    <b>₹{{ '{:,.0f}'.format(best[1]) }}</b> extra profit, which is 90% of the maximum possible.
+    Investing the full ₹{{ '{:,.0f}'.format(curve[-1][0]) }} adds only
+    ₹{{ '{:,.0f}'.format(curve[-1][1] - best[1]) }} more.
+  </div>
+  <div style="height:280px"><canvas id="curve"></canvas></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  const pts = {{ curve|tojson }};
+  new Chart(document.getElementById('curve'), {
+    type: 'line',
+    data: {
+      labels: pts.map(p => '₹' + p[0]),
+      datasets: [{ label: 'Expected extra profit (₹)', data: pts.map(p => p[1]),
+                   borderColor: '#1f3a5f', backgroundColor: '#1f3a5f', tension: 0.2 }]
+    },
+    options: {
+      maintainAspectRatio: false,
+      scales: {
+        x: { title: { display: true, text: 'Amount invested' } },
+        y: { title: { display: true, text: 'Expected extra profit' } }
+      }
+    }
+  });
+</script>
+
+<h3>Products to restock (best return first)</h3>
+<table>
+  <tr><th>Product</th><th>Stock</th><th>Buy</th><th>Cost/unit</th><th>Spend</th><th>Return</th><th>Status</th><th>Why</th></tr>
+  {% for i in plan.candidates %}
+  <tr>
+    <td>{{ i.name }}</td><td>{{ i.stock }}</td><td><b>{{ i.buy }}</b> of {{ i.shortfall }}</td>
+    <td>₹{{ '{:,.0f}'.format(i.cost) }}</td><td>₹{{ '{:,.0f}'.format(i.spend) }}</td>
+    <td>{{ '{:.0f}'.format(i.roi) }}%</td>
+    <td class="{{ i.status.split()[0] }}">{{ i.status }}</td><td>{{ i.reason }}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h3>Not recommended this week</h3>
+<table>
+  <tr><th>Product</th><th>Stock</th><th>Weeks of stock</th><th>Why skipped</th></tr>
+  {% for i in plan.skipped %}
+  <tr><td>{{ i.name }}</td><td>{{ i.stock }}</td><td>{{ '{:.1f}'.format(i.cover) }}</td><td>{{ i.reason }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

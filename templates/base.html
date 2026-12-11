@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Inventory</title>
+<style>
+  :root {
+    --navy: #14304f; --blue: #2563eb; --bg: #f3f6fb; --card: #ffffff;
+    --text: #1f2937; --muted: #6b7280; --line: #e5e9f0;
+    --green: #15803d; --amber: #b45309; --red: #b91c1c; --grey: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, Arial, sans-serif; margin: 0; background: var(--bg);
+         color: var(--text); line-height: 1.45; }
+
+  /* Navigation */
+  nav { background: linear-gradient(90deg, var(--navy), #1e4b7a); padding: 0 24px; display: flex;
+        align-items: center; gap: 8px; position: sticky; top: 0; z-index: 10;
+        box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+  nav .brand { color: #fff; font-weight: 800; font-size: 18px; margin-right: 24px; padding: 14px 0; }
+  nav a { color: #cfe0f5; text-decoration: none; font-weight: 600; padding: 16px 14px;
+          border-bottom: 3px solid transparent; }
+  nav a:hover { color: #fff; border-bottom-color: #60a5fa; }
+
+  main { max-width: 1150px; margin: 24px auto; padding: 0 16px 40px; }
+  h2 { font-size: 26px; margin: 4px 0 16px; color: var(--navy); }
+  h3 { color: var(--navy); }
+
+  /* Cards */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+           gap: 14px; margin: 18px 0; }
+  .card { background: var(--card); padding: 16px; border-radius: 12px; border: 1px solid var(--line);
+          box-shadow: 0 2px 8px rgba(20,48,79,.06); border-top: 4px solid var(--blue); }
+  .cards .card:nth-child(1) { border-top-color: #2563eb; }
+  .cards .card:nth-child(2) { border-top-color: #0891b2; }
+  .cards .card:nth-child(3) { border-top-color: #16a34a; }
+  .cards .card:nth-child(4) { border-top-color: #7c3aed; }
+  .cards .card:nth-child(5) { border-top-color: #d97706; }
+  .cards .card:nth-child(6) { border-top-color: #dc2626; }
+  .card h3 { margin: 0; font-size: 12px; color: var(--muted); font-weight: 700;
+             text-transform: uppercase; letter-spacing: .04em; }
+  .card p { margin: 8px 0 0; font-size: 26px; font-weight: 800; color: var(--navy); }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 12px;
+          overflow: hidden; box-shadow: 0 2px 8px rgba(20,48,79,.06); margin-bottom: 28px;
+          border: 1px solid var(--line); }
+  th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--line); font-size: 14px; }
+  th { background: #eaf0f9; color: var(--navy); font-size: 12px; text-transform: uppercase;
+       letter-spacing: .04em; }
+  tbody tr:hover, tr:hover td { background: #f8fbff; }
+  tr:last-child td { border-bottom: 0; }
+  @media (max-width: 800px) { table { display: block; overflow-x: auto; white-space: nowrap; } }
+
+  /* Forms and buttons */
+  form.inline { background: var(--card); padding: 16px; border-radius: 12px; display: flex; gap: 14px;
+                flex-wrap: wrap; align-items: end; border: 1px solid var(--line);
+                box-shadow: 0 2px 8px rgba(20,48,79,.06); }
+  label { font-size: 12px; font-weight: 700; display: block; margin-bottom: 5px; color: var(--muted); }
+  input { padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;
+          min-width: 130px; }
+  input:focus { outline: 2px solid #93c5fd; border-color: var(--blue); }
+  button { padding: 10px 18px; background: var(--blue); color: #fff; border: 0; border-radius: 8px;
+           cursor: pointer; font-weight: 700; font-size: 14px; transition: transform .1s, background .15s; }
+  button:hover { background: #1d4ed8; transform: translateY(-1px); }
+  button.del { background: #dc2626; padding: 6px 12px; }
+  button.del:hover { background: #b91c1c; }
+
+  /* Messages */
+  .flash { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 12px 14px;
+           border-radius: 10px; margin-bottom: 14px; font-weight: 600; }
+  .warn { background: #fff7ed; border: 1px solid #fed7aa; border-left: 5px solid #f97316;
+          color: #7c2d12; padding: 12px 14px; border-radius: 10px; margin-bottom: 14px; }
+
+  /* Status badges */
+  .Buy, .Partial, .No, .Skip { display: inline-block; padding: 3px 10px; border-radius: 999px;
+                               font-size: 12px; font-weight: 800; }
+  .Buy { background: #dcfce7; color: var(--green); }
+  .Partial { background: #fef3c7; color: var(--amber); }
+  .No { background: #fee2e2; color: var(--red); }
+  .Skip { background: #f1f5f9; color: var(--grey); }
+
+  a { text-decoration: none; }
+</style>
+</head>
+<body>
+<nav>
+  <span class="brand">Smart Inventory</span>
+  <a href="/">Restock Plan</a>
+  <a href="/products">Products</a>
+</nav>
+<main>
+  {% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>
